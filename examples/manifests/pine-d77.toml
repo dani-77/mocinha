@@ -65,6 +65,13 @@ install = [
     "e2fsprogs", "kbd-bkeymaps", "tzdata",
     "d77-sway-skel",                 # the desktop (sway, waybar, greetd, elogind, NetworkManager, ...)
     "firefox", "geary", "pcmanfm-qt", "ranger",
+    # the d77 desktop apps (as d77void/hybrid-d77); not in d77-sway-skel's depends= so they stay removable
+    "mousepad", "mpv", "feh", "swayimg", "zathura", "zathura-pdf-poppler",
+    "cmus", "fastfetch", "htop", "inxi", "transmission-qt", "system-config-printer",
+    "cups", "cups-openrc", "ufw", "xarchiver", "xdg-user-dirs-gtk", "power-profiles-daemon",
+    "bash-completion", "bc", "nano", "vim", "git", "yt-dlp",
+    "usbutils", "smartmontools", "acpi", "alsa-utils", "pulseaudio-utils", "xcalc",
+    "imagemagick", "unzip", "wget", "cliphist",
     "openssh", "chrony",
 ]
 install_bios = ["grub-bios"]
@@ -85,7 +92,7 @@ required = ["devfs", "dmesg", "udev", "udev-trigger", "udev-settle", "hwdrivers"
             "hwclock", "modules", "sysctl", "hostname", "bootmisc", "syslog",
             "mount-ro", "killprocs", "savecache",
             "dbus", "elogind", "seatd", "polkit", "greetd"]
-default_enabled = ["networkmanager", "chronyd", "sshd"]
+default_enabled = ["networkmanager", "chronyd", "sshd", "cupsd"]
 
 [services.runlevels]
 sysinit = ["devfs", "dmesg", "udev", "udev-trigger", "udev-settle", "hwdrivers"]
@@ -105,6 +112,7 @@ path = "/etc/apk/repositories"
 content = '''
 https://dl-cdn.alpinelinux.org/alpine/edge/main
 https://dl-cdn.alpinelinux.org/alpine/edge/community
+https://dl-cdn.alpinelinux.org/alpine/edge/testing
 '''
 
 [[target_files]]

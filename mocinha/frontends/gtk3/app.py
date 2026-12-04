@@ -377,33 +377,42 @@ class MocinhaGTKApp(Gtk.Window):
 
         self.service_checkboxes: Dict[str, Gtk.CheckButton] = {}
 
+        # The list scrolls: a page's minimum height is the whole window's (Gtk.Stack), and
+        # pine-d77's 24 services made it ~1100 px, pushing Back/Next off a 1080 px screen
+        svc_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll.set_vexpand(True)
+        scroll.add(svc_box)
+        box.pack_start(scroll, True, True, 0)
+
         # Required services (locked)
         if self.manifest.services.required:
-            box.pack_start(Gtk.Label(label="Required Services (Non-optional):", xalign=0), False, False, 0)
+            svc_box.pack_start(Gtk.Label(label="Required Services (Non-optional):", xalign=0), False, False, 0)
             for s in self.manifest.services.required:
                 cb = Gtk.CheckButton(label=f"{s} (Required by system)")
                 cb.set_active(True)
                 cb.set_sensitive(False)
                 self.service_checkboxes[s] = cb
-                box.pack_start(cb, False, False, 0)
+                svc_box.pack_start(cb, False, False, 0)
 
         # Default-enabled services
         if self.manifest.services.default_enabled:
-            box.pack_start(Gtk.Label(label="Recommended Services:", xalign=0), False, False, 0)
+            svc_box.pack_start(Gtk.Label(label="Recommended Services:", xalign=0), False, False, 0)
             for s in self.manifest.services.default_enabled:
                 cb = Gtk.CheckButton(label=f"{s} (Default)")
                 cb.set_active(True)
                 self.service_checkboxes[s] = cb
-                box.pack_start(cb, False, False, 0)
+                svc_box.pack_start(cb, False, False, 0)
 
         # Optional services
         if self.manifest.services.optional:
-            box.pack_start(Gtk.Label(label="Optional Services:", xalign=0), False, False, 0)
+            svc_box.pack_start(Gtk.Label(label="Optional Services:", xalign=0), False, False, 0)
             for s in self.manifest.services.optional:
                 cb = Gtk.CheckButton(label=s)
                 cb.set_active(False)
                 self.service_checkboxes[s] = cb
-                box.pack_start(cb, False, False, 0)
+                svc_box.pack_start(cb, False, False, 0)
 
         return box
 

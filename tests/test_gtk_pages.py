@@ -109,5 +109,18 @@ class TestGtkPages(unittest.TestCase):
             win.destroy()
 
 
+    def test_every_remaster_fits_the_default_window_height(self) -> None:
+        # pine-d77's 24 services made the services page ~1100 px tall without a scroll; a
+        # Gtk.Stack is as tall as its tallest page, so Back/Next fell off a 1080 px screen
+        platforms = {"au-d77.toml": "freebsd"}
+        for path in sorted(MANIFESTS.glob("*.toml")):
+            with self.subTest(manifest=path.name):
+                win = self.window(path.name, platforms.get(path.name, "linux"))
+                try:
+                    win.get_child().show_all()
+                    self.assertLessEqual(win.get_child().get_preferred_height()[0], 600)
+                finally:
+                    win.destroy()
+
 if __name__ == "__main__":
     unittest.main()
