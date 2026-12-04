@@ -13,7 +13,7 @@
 pkgname=mocinha
 pkgver=0.1.9_git20261204
 pkgrel=0
-_commit=0000000000000000000000000000000000000000
+_commit=c5ac5ce4216fcef809b922068bff3d53554e60f7
 pkgdesc="Small, modular, platform-aware live-system installer (GTK3 + CLI)"
 url="https://github.com/dani-77/mocinha"
 arch="noarch"
@@ -33,7 +33,7 @@ else
 	source="$pkgname-$_commit.tar.gz::https://github.com/dani-77/mocinha/archive/$_commit.tar.gz"
 	builddir="$srcdir/mocinha-$_commit"
 	sha512sums="
-0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000  mocinha-0000000000000000000000000000000000000000.tar.gz
+728fddb0fa29eca4a46f89de7d77f34d254ca31c189fac7beca83be29baadc317bd3a36f16308214b37f922710f03f1493890a5ca27ef546191e5ca611d2c0da  mocinha-c5ac5ce4216fcef809b922068bff3d53554e60f7.tar.gz
 "
 fi
 
