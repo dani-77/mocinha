@@ -6,14 +6,13 @@
 #
 #   cd packaging/alpine && abuild -r
 #
-# Built from a commit on GitHub (_commit). A remaster may build it from a
+# Built from a release tag on GitHub (pkgver). A remaster may build it from a
 # local checkout instead: put `git archive --prefix=mocinha-local/ HEAD`
 # next to this file as mocinha-local.tar.gz and set MOCINHA_LOCAL_SHA512 to
 # its sha512sum (pine-d77's container/build.sh does this with MOCINHA_SRC=).
 pkgname=mocinha
-pkgver=0.1.9_git20261204
+pkgver=0.1.10
 pkgrel=0
-_commit=c5ac5ce4216fcef809b922068bff3d53554e60f7
 pkgdesc="Small, modular, platform-aware live-system installer (GTK3 + CLI)"
 url="https://github.com/dani-77/mocinha"
 arch="noarch"
@@ -30,10 +29,10 @@ if [ -n "$MOCINHA_LOCAL_SHA512" ]; then
 	builddir="$srcdir/mocinha-local"
 	sha512sums="$MOCINHA_LOCAL_SHA512  mocinha-local.tar.gz"
 else
-	source="$pkgname-$_commit.tar.gz::https://github.com/dani-77/mocinha/archive/$_commit.tar.gz"
-	builddir="$srcdir/mocinha-$_commit"
+	source="$pkgname-$pkgver.tar.gz::https://github.com/dani-77/mocinha/archive/refs/tags/$pkgver.tar.gz"
+	builddir="$srcdir/mocinha-$pkgver"
 	sha512sums="
-728fddb0fa29eca4a46f89de7d77f34d254ca31c189fac7beca83be29baadc317bd3a36f16308214b37f922710f03f1493890a5ca27ef546191e5ca611d2c0da  mocinha-c5ac5ce4216fcef809b922068bff3d53554e60f7.tar.gz
+a12edfb7fa012346db780ac2c047c04e07cc0e03580cf81091ae2a2e9f67a334e34e0e65c93c5ef79ecc82c05ece7c8e5c62ed39e79c4639ce74bb7489dbe154  mocinha-0.1.10.tar.gz
 "
 fi
 
