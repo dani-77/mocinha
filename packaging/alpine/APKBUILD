@@ -11,7 +11,7 @@
 # next to this file as mocinha-local.tar.gz and set MOCINHA_LOCAL_SHA512 to
 # its sha512sum (pine-d77's container/build.sh does this with MOCINHA_SRC=).
 pkgname=mocinha
-pkgver=0.1.10
+pkgver=0.1.11
 pkgrel=0
 pkgdesc="Small, modular, platform-aware live-system installer (GTK3 + CLI)"
 url="https://github.com/dani-77/mocinha"
@@ -32,7 +32,7 @@ else
 	source="$pkgname-$pkgver.tar.gz::https://github.com/dani-77/mocinha/archive/refs/tags/$pkgver.tar.gz"
 	builddir="$srcdir/mocinha-$pkgver"
 	sha512sums="
-a12edfb7fa012346db780ac2c047c04e07cc0e03580cf81091ae2a2e9f67a334e34e0e65c93c5ef79ecc82c05ece7c8e5c62ed39e79c4639ce74bb7489dbe154  mocinha-0.1.10.tar.gz
+565472890feb5fbba70bd04f5ac313e5996aa99f79f82fbc0f04d0304733b202eec1e8217eae61c84d95b121a76e4b21a4b725493633a56043e9a9cb3fcd2ad7  mocinha-0.1.11.tar.gz
 "
 fi
 
