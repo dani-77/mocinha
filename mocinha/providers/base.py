@@ -6,6 +6,7 @@ logging to EventStream, and diagnostic error generation.
 
 from pathlib import Path
 from typing import List, Optional
+import contextlib
 import os
 import shutil
 import subprocess
@@ -314,12 +315,43 @@ def run_in_target(runner: "CommandRunner", target_root: str, cmd: List[str],
         return runner.run(["arch-chroot", str(target_root)] + cmd, phase=phase, check=check,
                           input_text=input_text, env=env, secret_output=secret_output)
 
+    with target_api_mounts(runner, target_root, phase=phase, network=network):
+        return runner.run(["chroot", str(target_root)] + cmd, phase=phase, check=check, input_text=input_text,
+                          env=env, secret_output=secret_output)
+
+
+def tty_gid() -> int:
+    """Numeric gid of the live's tty group (5 when it has none).
+
+    Regression (pine-d77): devpts takes a numeric gid; util-linux's mount
+    translates gid=tty, BusyBox's passes it on and the kernel answers EINVAL.
+    """
+    import grp
+
+    try:
+        return grp.getgrnam("tty").gr_gid
+    except KeyError:
+        return 5
+
+
+@contextlib.contextmanager
+def target_api_mounts(runner: "CommandRunner", target_root: str, phase: EventPhase = EventPhase.CONFIGURE,
+                      network: bool = False):
+    """Mounts the API filesystems (proc, sys, dev, dev/pts, run) in the target for the duration of the block.
+
+    Fresh, non-recursive mounts, the way arch-chroot and CRUX's setup-chroot do it,
+    so unmounting them cannot propagate to the live's own /dev. Mount points that
+    are already mounts are left alone. Used for commands run in a chroot of the
+    target, and for package managers that run the target's scripts themselves
+    (apk add --root: its triggers chroot into the target, as setup-disk's
+    init_chroot_mounts provides).
+    """
     root = Path(target_root)
     mounts = [
         (["mount", "-t", "proc", "proc"], "proc"),
         (["mount", "-t", "sysfs", "sysfs"], "sys"),
         (["mount", "--bind", "/dev"], "dev"),
-        (["mount", "-t", "devpts", "-o", "noexec,nosuid,gid=tty,mode=0620", "devpts"], "dev/pts"),
+        (["mount", "-t", "devpts", "-o", f"noexec,nosuid,gid={tty_gid()},mode=0620", "devpts"], "dev/pts"),
         (["mount", "-t", "tmpfs", "tmpfs"], "run"),
     ]
     if Path("/sys/firmware/efi/efivars").is_dir():
@@ -349,8 +381,7 @@ def run_in_target(runner: "CommandRunner", target_root: str, cmd: List[str],
                 point.mkdir(parents=True, exist_ok=True)
             runner.run(mount_cmd + [str(point)], phase=phase, check=True)
             done.append(point)
-        return runner.run(["chroot", str(root)] + cmd, phase=phase, check=check, input_text=input_text, env=env,
-                          secret_output=secret_output)
+        yield
     finally:
         for point in reversed(done):
             runner.run(["umount", str(point)], phase=phase, check=True)

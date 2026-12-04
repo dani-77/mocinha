@@ -64,6 +64,7 @@ Validated in this order, each against the real remaster image from
 | **a77ien** | Slackware64-current + liveslak | not CRUX-shaped either: rc.d execute bits, LILO/ELILO, a live that mounts under `/mnt` |
 | **arch-bootstrap** | Arch Linux, from the repositories | level B: a fresh system chosen at install time |
 | **hybrid-d77** / Chimera | Chimera Linux (musl, BSD userland) + dinit | a third init system and userland; level B with `chimera-bootstrap` |
+| **pine-d77** | Alpine Linux edge (musl, BusyBox) + OpenRC | a diskless live (tmpfs root): installed from the medium's apk repository, OpenRC runlevels, mkinitfs |
 
 ## Current status
 

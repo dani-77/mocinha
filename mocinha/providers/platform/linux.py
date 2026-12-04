@@ -57,6 +57,16 @@ class LinuxPlatformProvider(ProviderContract):
                 cause="umount binary is required for platform operations.",
                 failed_operation="Validate umount utility",
             )
+        # Regression (pine-d77): BusyBox's umount has no -R, which unmounting the
+        # target needs; found only at cleanup, after the disk was written.
+        if os.path.basename(os.path.realpath(shutil.which("umount"))) == "busybox":
+            raise ExecutionError(
+                message="umount is BusyBox's applet, which cannot unmount the target recursively (umount -R).",
+                cause="The Linux platform provider unmounts the target tree with util-linux's umount -R.",
+                failed_operation="Validate umount utility",
+                current_state="No disk has been modified.",
+                possible_recovery="Install util-linux's mount/umount in the live (Alpine: the mount and umount packages).",
+            )
         if not shutil.which("blkid"):
             raise ExecutionError(
                 message="blkid utility not found.",

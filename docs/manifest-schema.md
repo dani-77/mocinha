@@ -53,9 +53,11 @@ Complete, validated examples: `examples/manifests/btw-d77.toml` and
 Maps capabilities to provider names; all keys are required:
 `platform`, `storage`, `filesystem`, `deployment`, `users`, `services`,
 `sysconfig` (hostname/locale/keymap/timezone files: `systemd`,
-`freebsd-rc`, `crux-rc`, `chimera`, `slackware`), `initramfs` (`mkinitcpio`, `dracut`,
-`initramfs-tools`, `geninitrd`; `none` when the platform needs no initramfs step).
-Services: `arch-systemd`, `freebsd-rc`, `crux-sysvinit`, `dinit`, `slackware-rc`. Optional: `online` (e.g. `pacman`), required when the
+`freebsd-rc`, `crux-rc`, `chimera`, `slackware`, `alpine`), `initramfs` (`mkinitcpio`, `dracut`,
+`initramfs-tools`, `geninitrd`, `mkinitfs`; `none` when the platform needs no initramfs step).
+Services: `arch-systemd`, `freebsd-rc`, `crux-sysvinit`, `dinit`, `slackware-rc`, `openrc`.
+Deployment: `squashfs-extract`, `tree-copy`, `rsync-copy`, `tar-extract`, `crux-pkgadd`,
+`apk-medium`, `pacstrap`, `chimera-bootstrap`. Optional: `online` (e.g. `pacman`), required when the
 manifest has `[online]` and needed for any user-requested online package. A name
 that is not registered fails plan wiring, before confirmation.
 
@@ -87,6 +89,7 @@ initramfs provider discovers.
 | `live_only` | Enabled in the live only; disabled on the target. |
 | `metadata.<id>` | Relations: `requires`, `conflicts`, `after` are used; `wants` and `before` are accepted but not used yet. |
 | `default_target` | Boot target for systemd (e.g. `graphical.target`); other service providers refuse it. |
+| `runlevels` | Table `<runlevel> = [services]` for init systems that enable a service in a named runlevel (`openrc`: `sysinit`, `boot`, `default`, `shutdown`). Each service at most once, and only services from `required`/`default_enabled`/`optional`; the others go to the provider's default runlevel (`default`). A services provider without runlevels refuses it at plan wiring; the runlevel must exist on the target. |
 
 Services in `default_enabled` or `optional` that the user does not select
 are **disabled** on the target, because the live copy may have them
@@ -156,7 +159,12 @@ user = "greeter"
 
 ### `[packages]` (package-based deployments only)
 
-Used by `crux-pkgadd`. All paths are relative to `[install].source`.
+Used by `crux-pkgadd` and `apk-medium`. All paths are relative to `[install].source`.
+`apk-medium` (Alpine) takes only `repositories` (apk repository directories,
+e.g. `["apks"]`, each with `<arch>/APKINDEX.tar.gz`), `install`, `install_bios`
+and `install_uefi` (the target's world; apk resolves the dependencies from
+those repositories, offline); the other keys are crux-pkgadd's model and are
+refused.
 
 | Key | Required | Meaning |
 |---|---|---|
@@ -174,7 +182,7 @@ Unknown or ambiguous names fail during validation, before confirmation.
 
 | Key | Meaning |
 |---|---|
-| `args` | Options passed to the initramfs generator (`dracut`). |
+| `args` | Options passed to the initramfs generator (`dracut`, `mkinitfs`). |
 
 ### `[[live_files]]` (optional)
 
@@ -262,3 +270,15 @@ timezone is copied to `/etc/localtime` and named in `/var/db/zoneinfo`, as
 tzsetup does; the locale is not system-wide on FreeBSD and is refused.
 Mocinha installs under `/usr/local` there and reads
 `/usr/local/etc/mocinha.toml`.
+
+On Alpine (pine-d77) the live runs diskless (a tmpfs root installed at boot
+from the medium's apk repository), so `apk-medium` installs the target from
+that repository with `apk add --root --initdb --no-network`, as `setup-disk -m
+sys` does, without copying the live's `/etc`. Alpine packages enable no
+services, so the OpenRC runlevels hold exactly what `[services]` declares. The
+keymap is a BusyBox binary keymap (`kbd-bkeymaps`) copied to `/etc/keymap`,
+named in `/etc/conf.d/loadkmap`, with `loadkmap` in the boot runlevel (as
+`setup-keymap` does); the timezone is the `/etc/localtime` link
+(`setup-timezone -i`); the locale is refused (musl). The live needs
+util-linux's `mount`/`umount`, `sfdisk` and `blkid`: BusyBox's applets lack
+flags Mocinha uses.

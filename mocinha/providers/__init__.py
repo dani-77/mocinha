@@ -10,6 +10,7 @@ from mocinha.providers.boot.freebsd_loader import FreeBSDBootProvider
 from mocinha.providers.boot.grub import GrubBootProvider
 from mocinha.providers.boot.limine import LimineBootProvider
 from mocinha.providers.boot.lilo import LiloBootProvider
+from mocinha.providers.deployment.apk_medium import ApkMediumDeploymentProvider
 from mocinha.providers.deployment.chimera_bootstrap import ChimeraBootstrapDeploymentProvider
 from mocinha.providers.deployment.crux_pkgadd import CruxPkgaddDeploymentProvider
 from mocinha.providers.deployment.pacstrap import PacstrapDeploymentProvider
@@ -22,6 +23,7 @@ from mocinha.providers.filesystem.newfs import FreeBSDNewfsProvider
 from mocinha.providers.initramfs.dracut import DracutProvider
 from mocinha.providers.initramfs.geninitrd import GeninitrdProvider
 from mocinha.providers.initramfs.mkinitcpio import MkinitcpioProvider
+from mocinha.providers.initramfs.mkinitfs import MkinitfsProvider
 from mocinha.providers.network.iwd import IwdProvider
 from mocinha.providers.network.networkmanager import NetworkManagerProvider
 from mocinha.providers.initramfs.initramfs_tools import InitramfsToolsProvider
@@ -36,8 +38,10 @@ from mocinha.providers.platform.linux import LinuxPlatformProvider
 from mocinha.providers.services.dinit import DinitServiceProvider
 from mocinha.providers.services.crux_sysv import CruxSysvServiceProvider
 from mocinha.providers.services.freebsd_rc import FreeBSDServiceProvider
+from mocinha.providers.services.openrc import OpenRCServiceProvider
 from mocinha.providers.services.slackware_rc import SlackwareRcServiceProvider
 from mocinha.providers.services.systemd import SystemdServiceProvider
+from mocinha.providers.sysconfig.alpine import AlpineSysconfigProvider
 from mocinha.providers.sysconfig.chimera import ChimeraSysconfigProvider
 from mocinha.providers.sysconfig.crux_rc import CruxRcSysconfigProvider
 from mocinha.providers.sysconfig.freebsd_rc import FreeBSDRcSysconfigProvider
@@ -71,6 +75,7 @@ def create_default_registry(event_stream: Optional[EventStream] = None) -> Provi
     registry.register("sysconfig", CruxRcSysconfigProvider("crux-rc", event_stream))
     registry.register("sysconfig", ChimeraSysconfigProvider("chimera", event_stream))
     registry.register("sysconfig", SlackwareSysconfigProvider("slackware", event_stream))
+    registry.register("sysconfig", AlpineSysconfigProvider("alpine", event_stream))
 
     # Deployment
     registry.register("deployment", SquashfsDeploymentProvider("squashfs-extract", event_stream))
@@ -80,12 +85,14 @@ def create_default_registry(event_stream: Optional[EventStream] = None) -> Provi
     registry.register("deployment", CruxPkgaddDeploymentProvider("crux-pkgadd", event_stream))
     registry.register("deployment", PacstrapDeploymentProvider("pacstrap", event_stream))
     registry.register("deployment", ChimeraBootstrapDeploymentProvider("chimera-bootstrap", event_stream))
+    registry.register("deployment", ApkMediumDeploymentProvider("apk-medium", event_stream))
 
     # Initramfs
     registry.register("initramfs", MkinitcpioProvider("mkinitcpio", event_stream))
     registry.register("initramfs", DracutProvider("dracut", event_stream))
     registry.register("initramfs", InitramfsToolsProvider("initramfs-tools", event_stream))
     registry.register("initramfs", GeninitrdProvider("geninitrd", event_stream))
+    registry.register("initramfs", MkinitfsProvider("mkinitfs", event_stream))
 
     # Services
     registry.register("services", SystemdServiceProvider("arch-systemd", event_stream))
@@ -93,6 +100,7 @@ def create_default_registry(event_stream: Optional[EventStream] = None) -> Provi
     registry.register("services", CruxSysvServiceProvider("crux-sysvinit", event_stream))
     registry.register("services", DinitServiceProvider("dinit", event_stream))
     registry.register("services", SlackwareRcServiceProvider("slackware-rc", event_stream))
+    registry.register("services", OpenRCServiceProvider("openrc", event_stream))
 
     # Bootloader
     registry.register("bootloader", LimineBootProvider("limine", event_stream))
@@ -149,6 +157,14 @@ def wire_plan_providers(plan, registry: ProviderRegistry, manifest) -> None:
     deploy_prov = require("deployment", manifest.providers.deployment or "squashfs-extract")
     user_prov = require("users", manifest.providers.users)
     srv_prov = require("services", manifest.providers.services)
+    if manifest.services.runlevels and "runlevels" not in srv_prov.capabilities():
+        raise ResolutionError(
+            message=f"The services provider '{srv_prov.name}' has no runlevels.",
+            cause="[services].runlevels places services in named runlevels; this init system has no such concept.",
+            failed_operation="Wire the services provider",
+            current_state="No disk has been modified.",
+            possible_recovery="Remove [services].runlevels from the manifest.",
+        )
     sys_prov = require("sysconfig", manifest.providers.sysconfig)
     boot_prov = require("bootloader", plan.summary.bootloader)
     init_prov = (

@@ -1,4 +1,4 @@
-"""apk on the target (Chimera Linux): removes live-only packages (e.g. Mocinha itself).
+"""apk on the target (Chimera Linux, Alpine Linux): removes live-only packages (e.g. Mocinha itself).
 
 Live-only packages are uninstalled with the target's own apk in a chroot of the
 target (`apk del`), so its package database stays consistent.

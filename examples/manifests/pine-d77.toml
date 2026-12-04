@@ -1,0 +1,135 @@
+# pine-d77 --- Alpine Linux edge (musl, BusyBox), OpenRC, Sway
+#
+# Install intent mirrors pine-d77's own former installer, d77-setup
+# (pkg/d77-sway-skel/bin/d77-setup in ~/Remaster/pine-d77, removed when
+# Mocinha replaced it), which wrapped alpine-conf's `setup-disk -m sys`:
+#   apk add --root <target> --initdb: alpine-base, linux-lts, the bootloader,
+#     the desktop (d77-sway-skel and its depends=), firefox/geary/pcmanfm-qt/
+#     ranger, openssh, chrony, tzdata, wifi/GPU firmware
+#   /etc/hostname, /etc/localtime, one user (wheel + the desktop's groups),
+#   doas for wheel, greetd with agreety -> d77-session, the d77 greetd PAM
+#   stack, OpenRC: udev instead of mdev in sysinit, the desktop stack in default.
+#
+# The live runs "diskless": its root is a tmpfs filled at boot from the
+# medium's apk repository, so the target is installed from that repository
+# (apk-medium), offline, instead of copied. Alpine's initramfs mounts the boot
+# medium at /media/<device> (cdrom, sdb, ...); the live's boot script binds it
+# at /media/pine-d77, the fixed path below, which also lets Mocinha recognise
+# the medium's disk and refuse it as a target.
+#
+# Differences from d77-setup: Mocinha partitions (ESP + root, or BIOS boot +
+# root) where setup-disk used /boot + root; the whole linux-firmware set where
+# d77-setup added a curated list (setup-disk chose more from the loaded modules);
+# GRUB on UEFI at the removable path only (setup-disk: EFI/alpine plus that copy).
+
+[system]
+id = "pine-d77"
+name = "pine-d77 Live"
+arch = "x86_64"
+platform = "linux"
+
+[install]
+method = "apk packages from the boot medium"
+source = "/media/pine-d77"
+min_disk_size_bytes = 17179869184   # 16 GiB: the desktop is ~3.3 GiB installed, linux-firmware ~1 GiB more
+root_filesystem = "ext4"
+root_mount_options = "rw,relatime"
+esp_size = "512m"
+esp_mountpoint = "/boot/efi"
+esp_mount_options = "rw,relatime,fmask=0022,dmask=0022"
+fstab_extra = [
+    # The entry setup-disk appends (the others are for the live medium)
+    "tmpfs /tmp tmpfs nosuid,nodev 0 0",
+]
+
+[providers]
+platform = "linux"
+storage = "linux-sfdisk"
+filesystem = "linux-mkfs"
+deployment = "apk-medium"
+users = "shadow"
+initramfs = "mkinitfs"
+services = "openrc"
+sysconfig = "alpine"
+packages = "apk"
+
+[live_only]
+# The installer and the package carrying this manifest: never installed on the target
+packages = ["mocinha", "pine-d77-mocinha"]
+
+[packages]
+repositories = ["apks"]            # <medium>/apks: the repository the live itself boots from
+install = [
+    "alpine-base", "linux-lts", "linux-firmware", "mkinitfs", "grub",
+    "shadow",                        # useradd/chpasswd for Mocinha's users provider
+    "e2fsprogs", "kbd-bkeymaps", "tzdata",
+    "d77-sway-skel",                 # the desktop (sway, waybar, greetd, elogind, NetworkManager, ...)
+    "firefox", "geary", "pcmanfm-qt", "ranger",
+    "openssh", "chrony",
+]
+install_bios = ["grub-bios"]
+install_uefi = ["grub-efi", "efibootmgr", "dosfstools"]
+
+[boot]
+available = ["grub"]
+default = "grub"
+grub_removable = true
+# setup-disk's GRUB_CMDLINE_LINUX_DEFAULT for an ext4 root (sd-mod/usb-storage: SATA/USB disks)
+kernel_args = ["modules=sd-mod,usb-storage,ext4", "rootfstype=ext4"]
+
+[services]
+# Packages do not enable their services on Alpine; the runlevels hold exactly
+# this. The base set is what Alpine's initramfs gives a live (and setup-disk
+# copies to the disk), with udev instead of mdev and without modloop (live only).
+required = ["devfs", "dmesg", "udev", "udev-trigger", "udev-settle", "hwdrivers",
+            "hwclock", "modules", "sysctl", "hostname", "bootmisc", "syslog",
+            "mount-ro", "killprocs", "savecache",
+            "dbus", "elogind", "seatd", "polkit", "greetd"]
+default_enabled = ["networkmanager", "chronyd", "sshd"]
+
+[services.runlevels]
+sysinit = ["devfs", "dmesg", "udev", "udev-trigger", "udev-settle", "hwdrivers"]
+boot = ["hwclock", "modules", "sysctl", "hostname", "bootmisc", "syslog"]
+shutdown = ["mount-ro", "killprocs", "savecache"]
+# everything else: default
+
+[users]
+# d77-setup: wheel audio video input seat render netdev plugdev storage
+# (storage is created by d77-sway-skel, for its udisks2 polkit rule)
+groups = ["wheel", "audio", "video", "input", "seat", "render", "netdev", "plugdev", "storage"]
+shell = "/bin/ash"
+password_hash = "SHA512"
+
+[[target_files]]
+path = "/etc/apk/repositories"
+content = '''
+https://dl-cdn.alpinelinux.org/alpine/edge/main
+https://dl-cdn.alpinelinux.org/alpine/edge/community
+'''
+
+[[target_files]]
+# d77-setup: members of wheel may use doas
+path = "/etc/doas.d/wheel.conf"
+mode = "0640"
+content = '''
+permit persist :wheel
+'''
+
+[[target_files]]
+# d77-setup: agreety logs in to the d77 session (the live autologins instead)
+path = "/etc/greetd/config.toml"
+content = '''
+[terminal]
+vt = 7
+
+[default_session]
+command = "agreety --cmd /usr/bin/d77-session"
+user = "greetd"
+'''
+
+[[live_files]]
+# greetd's PAM stack with pam_elogind (seat, XDG_RUNTIME_DIR); d77-sway-skel ships
+# it under /usr/share because the path belongs to the greetd package
+source = "/usr/share/d77-sway-skel/greetd.pam"
+path = "/etc/pam.d/greetd"
+mode = "0644"

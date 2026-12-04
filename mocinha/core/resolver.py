@@ -336,6 +336,8 @@ class InstallationResolver:
                     f"disable live-only services: {service_res.live_only_to_clean}; "
                     f"disable not-selected services: {service_res.deselected}; "
                     f"default boot target: {self.manifest.services.default_target or 'unchanged'}"
+                    + (f"; runlevels: {self.manifest.services.runlevels} (others: the provider's default)"
+                       if self.manifest.services.runlevels else "")
                 ),
                 is_destructive=False,
                 provider_name=self.manifest.providers.services,
@@ -447,6 +449,7 @@ class InstallationResolver:
             "boot_timeout": self.manifest.boot.timeout,
             "kernel_args": list(self.manifest.boot.kernel_args) + list(choices.kernel_args),
             "default_target": self.manifest.services.default_target,
+            "service_runlevels": self.manifest.services.runlevel_of(),
             "partition_table": partition_table,
             "root_label": self.manifest.install.root_label,
             "swap_size": swap_size,

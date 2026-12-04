@@ -100,6 +100,15 @@ class ServicesConfig:
     # Boot target/runlevel for init systems that have one (systemd: "graphical.target").
     # Providers without the concept reject it instead of ignoring it.
     default_target: Optional[str] = None
+    # Runlevel of each service, for init systems that enable a service in a named
+    # runlevel (OpenRC: sysinit, boot, default, shutdown): runlevel -> services.
+    # Services not listed go to the provider's default runlevel. Only services
+    # providers with the "runlevels" capability accept it.
+    runlevels: Dict[str, List[str]] = field(default_factory=dict)
+
+    def runlevel_of(self) -> Dict[str, str]:
+        """service -> runlevel, for the services [services].runlevels names."""
+        return {srv: level for level, names in self.runlevels.items() for srv in names}
 
 
 @dataclass
@@ -308,6 +317,32 @@ def _parse_packages(data: Any) -> "PackagesConfig":
             failed_operation="Validate [packages]",
         )
     return config
+
+
+def _parse_runlevels(data: Dict[str, Any], services: "_Table") -> Dict[str, List[str]]:
+    """[services].runlevels: runlevel -> services; each service declared once, and enabled by the manifest."""
+    enableable = set(services.get("required", []) + services.get("default_enabled", []) + services.get("optional", []))
+    problems, seen = [], {}
+    for level, names in data.items():
+        if not re.fullmatch(r"[a-z][a-z0-9_-]*", level):
+            problems.append(f"invalid runlevel name {level!r}")
+        if not isinstance(names, list) or not all(isinstance(n, str) and n for n in names):
+            problems.append(f"runlevels.{level} must be a list of service names")
+            continue
+        for name in names:
+            if name in seen:
+                problems.append(f"{name!r} is in more than one runlevel ({seen[name]}, {level})")
+            seen[name] = level
+            if name not in enableable:
+                problems.append(f"{name!r} (runlevel {level}) is not in required, default_enabled or optional")
+    if problems:
+        raise ManifestError(
+            message="Invalid [services].runlevels",
+            cause="; ".join(problems),
+            failed_operation="Validate [services].runlevels",
+            possible_recovery="List each enabled service in at most one runlevel.",
+        )
+    return {level: list(names) for level, names in data.items()}
 
 
 def _parse_initramfs(data: Any) -> "InitramfsConfig":
@@ -677,7 +712,7 @@ class Manifest:
 
         t = _Table(data.get("services", {}), "[services]", {},
                    {"required": list, "default_enabled": list, "optional": list, "live_only": list,
-                    "metadata": dict, "default_target": str})
+                    "metadata": dict, "default_target": str, "runlevels": dict})
         metadata_map: Dict[str, ServiceMetadata] = {}
         for srv_name, meta in t.get("metadata", {}).items():
             m = _Table(meta, f"[services.metadata.{srv_name}]", {},
@@ -687,6 +722,7 @@ class Manifest:
             required=t.get("required", []), default_enabled=t.get("default_enabled", []),
             optional=t.get("optional", []), live_only=t.get("live_only", []),
             metadata=metadata_map, default_target=t.get("default_target"),
+            runlevels=_parse_runlevels(t.get("runlevels", {}), t),
         )
 
         t = _Table(data.get("users", {}), "[users]", {}, {"groups": list, "shell": str, "password_hash": str,

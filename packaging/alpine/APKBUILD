@@ -1,0 +1,56 @@
+# Maintainer: Daniel Azevedo <daniazevedo77@posteo.net>
+#
+# Mocinha --- live-system installer. Shipped on a live (e.g. pine-d77) and
+# never installed on the target ([live_only].packages in the live's
+# /etc/mocinha.toml).
+#
+#   cd packaging/alpine && abuild -r
+#
+# Built from a commit on GitHub (_commit). A remaster may build it from a
+# local checkout instead: put `git archive --prefix=mocinha-local/ HEAD`
+# next to this file as mocinha-local.tar.gz and set MOCINHA_LOCAL_SHA512 to
+# its sha512sum (pine-d77's container/build.sh does this with MOCINHA_SRC=).
+pkgname=mocinha
+pkgver=0.1.9_git20261204
+pkgrel=0
+_commit=0000000000000000000000000000000000000000
+pkgdesc="Small, modular, platform-aware live-system installer (GTK3 + CLI)"
+url="https://github.com/dani-77/mocinha"
+arch="noarch"
+license="MIT"
+# util-linux pieces, not BusyBox's applets: Mocinha calls sfdisk, blkid
+# -s/-o, mkswap and umount -R, which BusyBox does not implement the same way
+depends="
+	python3 py3-gobject3 gtk+3.0 polkit
+	apk-tools mount umount sfdisk blkid util-linux-misc e2fsprogs dosfstools
+	"
+checkdepends="python3"
+if [ -n "$MOCINHA_LOCAL_SHA512" ]; then
+	source="mocinha-local.tar.gz"
+	builddir="$srcdir/mocinha-local"
+	sha512sums="$MOCINHA_LOCAL_SHA512  mocinha-local.tar.gz"
+else
+	source="$pkgname-$_commit.tar.gz::https://github.com/dani-77/mocinha/archive/$_commit.tar.gz"
+	builddir="$srcdir/mocinha-$_commit"
+	sha512sums="
+0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000  mocinha-0000000000000000000000000000000000000000.tar.gz
+"
+fi
+
+check() {
+	python3 -m unittest discover -s tests -q
+}
+
+package() {
+	install -d "$pkgdir"/usr/share/mocinha
+	cp -r mocinha bin assets examples "$pkgdir"/usr/share/mocinha/
+	find "$pkgdir"/usr/share/mocinha -name '__pycache__' -prune -exec rm -rf {} +
+	install -Dm755 packaging/common/mocinha.sh "$pkgdir"/usr/bin/mocinha
+	install -Dm755 packaging/common/mocinha-root "$pkgdir"/usr/lib/mocinha/mocinha-root
+	install -Dm644 packaging/common/org.mocinha.installer.policy \
+		"$pkgdir"/usr/share/polkit-1/actions/org.mocinha.installer.policy
+	install -Dm644 packaging/common/mocinha.desktop "$pkgdir"/usr/share/applications/mocinha.desktop
+	install -Dm644 assets/mocinha-icon-256.png "$pkgdir"/usr/share/icons/hicolor/256x256/apps/mocinha.png
+	install -Dm644 -t "$pkgdir"/usr/share/doc/mocinha README.md STATUS.md docs/manifest-schema.md
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/mocinha/LICENSE
+}
