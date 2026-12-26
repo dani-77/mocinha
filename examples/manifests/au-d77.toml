@@ -33,7 +33,9 @@ swap_by_disk_size = [
     { below = "35000m", size = "2g" },
     { size = "4g" },
 ]
-exclude = ["./var/cache/pkg/*"]
+# upowerd and the entropy cron job write there while the live is copied, which the
+# check of the copy takes for missing files. Both belong to the live session anyway.
+exclude = ["./var/cache/pkg/*", "./var/lib/upower/*", "./var/db/entropy/*"]
 fstab_extra = [
     "tmpfs                    /tmp            tmpfs   rw,mode=1777    0       0",
     "devfs                    /dev            devfs   rw              0       0",
@@ -131,8 +133,8 @@ dbus_enable="YES"
 # Devfs rules for Wayland / DRM access
 devfs_system_ruleset="localrules"
 
-# GPU & KMS auto-detection (Intel, AMD, Radeon) + sound drivers + common wireless drivers
-kld_list="i915kms amdgpu radeonkms snd_hda snd_uaudio if_ath if_iwm if_iwn if_rtwn_pci if_rtwn_usb if_run if_urtw if_uath if_otus if_ral if_rsu"
+# GPU & KMS auto-detection (Intel, AMD, Radeon) + CPU temperature + Toshiba keys + sound drivers + common wireless drivers
+kld_list="i915kms amdgpu radeonkms coretemp amdtemp acpi_toshiba snd_hda snd_uaudio if_ath if_iwm if_iwn if_rtwn_pci if_rtwn_usb if_run if_urtw if_uath if_otus if_ral if_rsu"
 
 # Networking: DHCP for Ethernet and native wlan0 configuration
 ifconfig_DEFAULT="DHCP"
@@ -211,6 +213,17 @@ xc0	"/usr/libexec/getty Pc"		xterm	onifconsole secure
 # RISC-V HTIF console
 rcons	"/usr/libexec/getty std.115200"	vt100	onifconsole secure
 '''
+
+# Lets Amorphis lock the screen. Not on the live, whose user has no password to
+# open it again: without this file Amorphis refuses to lock.
+[[target_files]]
+path = "/usr/local/etc/pam.d/amorphis"
+mode = "0644"
+content = """# PAM policy for Amorphis on FreeBSD.
+# Needs the unix-selfauth-helper package: without it no password can unlock.
+auth include unix-selfauth
+account include unix-selfauth
+"""
 
 [[target_files]]
 path = "/usr/local/etc/sudoers.d/10-wheel"

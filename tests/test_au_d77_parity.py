@@ -52,6 +52,11 @@ class TestAuD77Parity(unittest.TestCase):
         self.assertEqual(m.install.bios_partition_tables, ["mbr", "gpt"])
         self.assertEqual((m.users.autologin, m.users.root_password), ("on", "required"))
         self.assertIn("/usr/local/share/mocinha", m.live_only.files)
+        # Written by daemons of the live while it is copied (first install with Hypocrisy, Toshiba Z930)
+        self.assertLessEqual({"./var/lib/upower/*", "./var/db/entropy/*"}, set(m.install.exclude))
+        files = {f.path: f.content for f in m.target_files}
+        self.assertIn("acpi_toshiba", files["/etc/rc.conf"])  # brightness keys of Toshiba laptops, through devd
+        self.assertIn("unix-selfauth", files["/usr/local/etc/pam.d/amorphis"])
 
     def test_manifest_rejects_bad_new_keys(self) -> None:
         base = MANIFEST.read_text()
