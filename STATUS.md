@@ -293,6 +293,7 @@ chosen at install time, and diagnostics read in single-user mode.
 | Over an earlier install (`KEEP_DISK=1`): MBR over MBR with `0.1.6rc1` | **fail**: `gpart create -s bsd: File exists` (the bare-metal failure) | --- | --- |
 | Over an earlier install, 0.1.6 code: MBR over MBR / MBR over GPT | pass / pass | pass / pass | pass / pass |
 | Released 0.1.6 on the merged au-d77 image (`ff3b9c8`), `--packaged`: MBR over an earlier install / UEFI / GPT over MBR | pass / pass / pass | pass / pass / pass | pass / pass / pass |
+| Released 0.1.12 on the au-d77 branch `hypocrisy` image (`d345349`), `--packaged`, with a loop creating files on the live during the copy: BIOS MBR / UEFI GPT | pass / pass | pass / pass | pass / pass |
 
 The au-d77 live image at `da8e27b` did not boot under OVMF: its 32 MiB ESP
 was formatted FAT32 with ~64 496 clusters, below the 65 525 FAT32 requires,
