@@ -14,7 +14,9 @@ also dropped every directory called dev deeper in the tree (e.g. a kernel
 module directory, FreeBSD's /usr/include/dev). bsdtar anchors with a leading
 "^", GNU tar with --anchored; another tar is refused.
 
-verify() compares the whole copied tree with the source, entry by entry.
+verify() compares the whole copied tree with the source, entry by entry. The live
+keeps running during the copy, so only entries that were there before it started and
+are still there afterwards have to be on the target.
 """
 
 import fnmatch
@@ -144,6 +146,7 @@ class TreeCopyDeploymentProvider(ProviderContract):
         context.metadata["tree_copy_skipped_mounts"] = nested
         if nested:
             self.events.info(EventPhase.DEPLOY, f"Not copying over target mount points: {nested}")
+        context.metadata["tree_copy_entries_before"] = tree_entries(Path(source), excludes)
         create = ["tar", "--one-file-system", "-cpf", "-", "-C", source] + \
             anchored_exclude_args(self._flavour(), excludes) + ["."]
         extract = ["tar", "-xpf", "-", "-C", target]
@@ -210,6 +213,9 @@ class TreeCopyDeploymentProvider(ProviderContract):
         skipped = list(context.metadata.get("tree_copy_skipped_mounts", self._nested_mounts(str(target))))
         patterns_with_mounts = patterns + [p for rel in skipped for p in (rel, f"{rel}/*")]
         source_entries = tree_entries(source, patterns_with_mounts)
+        # Regression (au-d77 on a laptop): upowerd and the entropy cron job wrote new
+        # files on the live during the copy, and a complete copy was refused.
+        source_entries &= context.metadata.get("tree_copy_entries_before", source_entries)
         target_entries = tree_entries(target, patterns_with_mounts, skip_dirs=set(skipped))
         missing = sorted(source_entries - target_entries)
         missing += [rel for rel in MOUNT_POINTS if not (target / rel).is_dir()]

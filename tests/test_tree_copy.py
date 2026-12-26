@@ -49,6 +49,11 @@ class TestTreeCopy(unittest.TestCase):
                 self.assertTrue((dst / kept).is_file(), kept)
             for dropped in ("dev/null-ish", "tmp/junk", "var/tmp/x", "var/cache/pkg/a.pkg"):
                 self.assertFalse((dst / dropped).exists(), dropped)
+            # Regression (au-d77 on a laptop): the live writes and drops files during the copy
+            (src / "var/lib/upower").mkdir(parents=True)
+            (src / "var/lib/upower/history-charge.dat").write_text("new")
+            (src / "etc/hostname").unlink()
+            provider.verify(ctx)
             (dst / "usr/include/dev/pci/pcireg.h").unlink()
             with self.assertRaises(VerificationError):  # a single missing file is caught
                 provider.verify(ctx)
